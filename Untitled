@@ -1,0 +1,3 @@
+DATABASE_URL=mysql+pymysql://root:password@localhost:3306/parseflow_ai
+ANTHROPIC_API_KEY=sk-ant-your-key-here
+APP_ENV=development
