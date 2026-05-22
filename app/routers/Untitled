@@ -1,0 +1,21 @@
+python -c "
+from app.database import SessionLocal
+from app.models import User
+import hashlib
+
+db = SessionLocal()
+
+test_user = User(
+    email='test@parseflow.ai',
+    hashed_api_key=hashlib.sha256(b'dev-key-123').hexdigest(),
+    is_active=True
+)
+
+db.add(test_user)
+db.commit()
+db.refresh(test_user)
+
+print('Test user created!')
+print('user_id:', test_user.id)
+db.close()
+"

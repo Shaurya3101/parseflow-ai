@@ -61,7 +61,7 @@ async def upload_document(
 
     # Create job row in database
     new_job = Job(
-        user_id="dev-user",
+        user_id="a253a124-d72b-43fa-a8e8-d5efff6543c3",
         status="pending",
         document_type=document_type,
         file_name=file.filename,
