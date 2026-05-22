@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Job
 from app.schemas import JobListResponse, JobResponse
+from app.services.ai_service import extract_document
 
 router = APIRouter()
 
@@ -33,8 +34,7 @@ async def upload_document(
     file: UploadFile = File(..., description="PDF or image file to process"),
     document_type: str | None = Query(default=None, max_length=100),
 ):
-    # Validate file type
-    if file.content_type not in ALLOWED_MIME_TYPES:
+    if not file.content_type or file.content_type not in ALLOWED_MIME_TYPES:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={
@@ -44,7 +44,6 @@ async def upload_document(
             },
         )
 
-    # Read file and validate size
     file_bytes = await file.read()
     if len(file_bytes) > MAX_FILE_SIZE:
         raise HTTPException(
@@ -59,10 +58,9 @@ async def upload_document(
             },
         )
 
-    # Create job row in database
     new_job = Job(
         user_id="a253a124-d72b-43fa-a8e8-d5efff6543c3",
-        status="pending",
+        status="processing",
         document_type=document_type,
         file_name=file.filename,
         file_mime_type=file.content_type,
@@ -70,6 +68,24 @@ async def upload_document(
     db.add(new_job)
     db.commit()
     db.refresh(new_job)
+
+    try:
+        result = extract_document(
+            file_bytes, file.content_type or "application/octet-stream"
+        )
+        new_job.status = "completed"
+        new_job.document_type = result.get("document_type", document_type)
+        new_job.confidence = result.get("confidence")
+        new_job.extracted_fields = result.get("extracted_fields")
+        new_job.page_count = result.get("page_count")
+        new_job.processing_time_ms = result.get("processing_time_ms")
+        db.commit()
+        db.refresh(new_job)
+    except Exception as e:
+        new_job.status = "failed"
+        new_job.error = str(e)
+        db.commit()
+        db.refresh(new_job)
 
     return JobResponse.model_validate(new_job)
 

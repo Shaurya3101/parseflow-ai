@@ -3,6 +3,10 @@
 .venv/
 venv/
 
+# Local SQLite database
+*.db
+parseflow_ai.db
+
 # Python
 __pycache__/
 *.py[cod]
